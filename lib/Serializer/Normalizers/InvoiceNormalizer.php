@@ -5,6 +5,8 @@ namespace NAV\OnlineInvoice\Serializer\Normalizers;
 use NAV\OnlineInvoice\Http\Enums\RequestVersionEnum;
 use NAV\OnlineInvoice\Model\Address;
 use NAV\OnlineInvoice\Model\Enums\CustomerVatStatusEnum;
+use NAV\OnlineInvoice\Model\Enums\InvoiceAppearanceEnum;
+use NAV\OnlineInvoice\Model\Enums\PaymentMethodEnum;
 use NAV\OnlineInvoice\Model\Interfaces\InvoiceInterface;
 use NAV\OnlineInvoice\Model\Interfaces\VatRateSummaryInterface;
 use NAV\OnlineInvoice\Model\Invoice;
@@ -296,7 +298,7 @@ class InvoiceNormalizer implements NormalizerInterface, SerializerAwareInterface
             $address->setCountryCode($addressInfo[$keyPrefix.'countryCode']);
             $address->setPostalCode($addressInfo[$keyPrefix.'postalCode']);
             $address->setCity($addressInfo[$keyPrefix.'city']);
-            $address->setAdditionalAddressDetail($addressInfo[$keyPrefix.'additionalAddressDetail']);
+            $address->setAdditionalAddressDetail($addressInfo[$keyPrefix.'additionalAddressDetail'] ?? null);
 
             return $address;
         }
@@ -305,14 +307,14 @@ class InvoiceNormalizer implements NormalizerInterface, SerializerAwareInterface
 
         $address = new Address();
         $address->setCountryCode($addressInfo[$keyPrefix.'countryCode']);
-        $address->setRegion($addressInfo[$keyPrefix.'region']);
+        $address->setRegion($addressInfo[$keyPrefix.'region'] ?? null);
         $address->setPostalCode($addressInfo[$keyPrefix.'postalCode']);
         $address->setCity($addressInfo[$keyPrefix.'city']);
         $address->setStreetName($addressInfo[$keyPrefix.'streetName']);
         $address->setPublicPlaceCategory($addressInfo[$keyPrefix.'publicPlaceCategory']);
         $address->setNumber($addressInfo[$keyPrefix.'number']);
-        $address->setFloor($addressInfo[$keyPrefix.'floor']);
-        $address->setDoor($addressInfo[$keyPrefix.'door']);
+        $address->setFloor($addressInfo[$keyPrefix.'floor'] ?? null);
+        $address->setDoor($addressInfo[$keyPrefix.'door'] ?? null);
 
         return $address;
     }
@@ -333,20 +335,22 @@ class InvoiceNormalizer implements NormalizerInterface, SerializerAwareInterface
         $supplierTaxNumberInfo = $supplierInfo[$dataKeyPrefix.'supplierTaxNumber'];
 
         $object->setSupplierName($supplierInfo[$dataKeyPrefix.'supplierName']);
-        $object->setSupplierCommunityVatNumber($supplierInfo[$dataKeyPrefix.'communityVatNumber']);
+        $object->setSupplierCommunityVatNumber($supplierInfo[$dataKeyPrefix.'communityVatNumber'] ?? null);
         $object->setSupplierAddress($this->denormalizeAddress($supplierInfo[$dataKeyPrefix.'supplierAddress'], $baseKeyPrefix));
 
         $taxNumber = $supplierTaxNumberInfo[$baseKeyPrefix.'taxpayerId'].'-'.$supplierTaxNumberInfo[$baseKeyPrefix.'vatCode'].'-'.$supplierTaxNumberInfo[$baseKeyPrefix.'countyCode'];
         $object->setSupplierTaxNumber($taxNumber);
 
-        $object->setSupplierBankAccountNumber($supplierInfo[$dataKeyPrefix.'supplierBankAccountNumber']);
+        $object->setSupplierBankAccountNumber($supplierInfo[$dataKeyPrefix.'supplierBankAccountNumber'] ?? null);
 
         $customerInfo = $invoiceHead[$dataKeyPrefix.'customerInfo'];
-        $customerVatData = $customerInfo[$dataKeyPrefix.'customerVatData'];
+        $customerVatData = $customerInfo[$dataKeyPrefix.'customerVatData'] ?? [];
 
         $object->setCustomerVatStatus(CustomerVatStatusEnum::initWithRawString($customerInfo[$dataKeyPrefix.'customerVatStatus']));
-        $object->setCustomerName($customerInfo[$dataKeyPrefix.'customerName']);
-        $object->setCustomerAddress($this->denormalizeAddress($customerInfo[$dataKeyPrefix.'customerAddress'], $baseKeyPrefix));
+        $object->setCustomerName($customerInfo[$dataKeyPrefix.'customerName'] ?? null);
+        if (isset($customerInfo[$dataKeyPrefix.'customerAddress'])) {
+            $object->setCustomerAddress($this->denormalizeAddress($customerInfo[$dataKeyPrefix.'customerAddress'], $baseKeyPrefix));
+        }
 
         if (isset($customerVatData[$dataKeyPrefix.'communityVatNumber'])) {
             $object->setCustomerCommunityVatNumber($customerVatData[$dataKeyPrefix.'communityVatNumber']);
@@ -362,11 +366,15 @@ class InvoiceNormalizer implements NormalizerInterface, SerializerAwareInterface
         $object->setInvoiceDeliveryDate(new \DateTime($invoiceDetail[$dataKeyPrefix.'invoiceDeliveryDate']));
         $object->setCurrencyCode($invoiceDetail[$dataKeyPrefix.'currencyCode']);
         $object->setExchangeRate($invoiceDetail[$dataKeyPrefix.'exchangeRate']);
-        $object->setSelfBillingIndicator(BooleanNormalizer::denormalize($invoiceDetail[$dataKeyPrefix.'selfBillingIndicator']));
-        $object->setPaymentMethod($invoiceDetail[$dataKeyPrefix.'paymentMethod']);
-        $object->setPaymentDate(new \DateTime($invoiceDetail[$dataKeyPrefix.'paymentDate']));
-        $object->setCashAccountingIndicator(BooleanNormalizer::denormalize($invoiceDetail[$dataKeyPrefix.'cashAccountingIndicator']));
-        $object->setInvoiceAppearance($invoiceDetail[$dataKeyPrefix.'invoiceAppearance']);
+        $object->setSelfBillingIndicator(isset($invoiceDetail[$dataKeyPrefix.'selfBillingIndicator']) && BooleanNormalizer::denormalize($invoiceDetail[$dataKeyPrefix.'selfBillingIndicator']));
+        if (isset($invoiceDetail[$dataKeyPrefix.'paymentMethod'])) {
+            $object->setPaymentMethod(PaymentMethodEnum::initWithRawString($invoiceDetail[$dataKeyPrefix.'paymentMethod']));
+        }
+        if (isset($invoiceDetail[$dataKeyPrefix.'paymentDate'])) {
+            $object->setPaymentDate(new \DateTime($invoiceDetail[$dataKeyPrefix.'paymentDate']));
+        }
+        $object->setCashAccountingIndicator(isset($invoiceDetail[$dataKeyPrefix.'cashAccountingIndicator']) && BooleanNormalizer::denormalize($invoiceDetail[$dataKeyPrefix.'cashAccountingIndicator']));
+        $object->setInvoiceAppearance(InvoiceAppearanceEnum::initWithRawString($invoiceDetail[$dataKeyPrefix.'invoiceAppearance']));
 
         $invoiceLines = $data[$dataKeyPrefix.'invoiceMain'][$dataKeyPrefix.'invoice'][$dataKeyPrefix.'invoiceLines'];
 
@@ -379,14 +387,15 @@ class InvoiceNormalizer implements NormalizerInterface, SerializerAwareInterface
 
         $summaryInfo = $data[$dataKeyPrefix.'invoiceMain'][$dataKeyPrefix.'invoice'][$dataKeyPrefix.'invoiceSummary'];
         $vatRateSummaryInfo = $summaryInfo[$dataKeyPrefix.'summaryNormal'][$dataKeyPrefix.'summaryByVatRate'];
-        $summary = $this->denormalizer->denormalize($vatRateSummaryInfo, VatRateSummaryInterface::class, $format, [
-            VatRateSummaryNormalizer::XMLNS_CONTEXT_KEY => $dataKeyPrefix,
-        ]);
+        // one summaryByVatRate element decodes to an array of fields, more of them to a list
+        foreach (array_is_list($vatRateSummaryInfo) ? $vatRateSummaryInfo : [$vatRateSummaryInfo] as $vatRateSummaryItem) {
+            $object->addVatRateSummary($this->denormalizer->denormalize($vatRateSummaryItem, VatRateSummaryInterface::class, $format, [
+                VatRateSummaryNormalizer::XMLNS_CONTEXT_KEY => $dataKeyPrefix,
+            ]));
+        }
 
-        $object->addVatRateSummary($summary); // TODO test with more vat rates
-
-        $object->setInvoiceGrossAmount($summaryInfo[$dataKeyPrefix.'summaryGrossData'][$dataKeyPrefix.'invoiceGrossAmount']);
-        $object->setInvoiceGrossAmountHUF($summaryInfo[$dataKeyPrefix.'summaryGrossData'][$dataKeyPrefix.'invoiceGrossAmountHUF']);
+        $object->setInvoiceGrossAmount($summaryInfo[$dataKeyPrefix.'summaryGrossData'][$dataKeyPrefix.'invoiceGrossAmount'] ?? null);
+        $object->setInvoiceGrossAmountHUF($summaryInfo[$dataKeyPrefix.'summaryGrossData'][$dataKeyPrefix.'invoiceGrossAmountHUF'] ?? null);
         $object->setInvoiceNetAmount($summaryInfo[$dataKeyPrefix.'summaryNormal'][$dataKeyPrefix.'invoiceNetAmount']);
         $object->setInvoiceNetAmountHUF($summaryInfo[$dataKeyPrefix.'summaryNormal'][$dataKeyPrefix.'invoiceNetAmountHUF']);
         $object->setInvoiceVatAmount($summaryInfo[$dataKeyPrefix.'summaryNormal'][$dataKeyPrefix.'invoiceVatAmount']);

@@ -162,9 +162,12 @@ class InvoiceItemNormalizer implements NormalizerInterface, NormalizerAwareInter
         $object->setNetAmount($netAmountData[$keyPrefix.'lineNetAmount']);
         $object->setNetAmountHUF($netAmountData[$keyPrefix.'lineNetAmountHUF']);
 
-        $vatAmountData = $data[$keyPrefix.'lineAmountsNormal'][$keyPrefix.'lineVatData'];
-        $object->setVatAmount($vatAmountData[$keyPrefix.'lineVatAmount']);
-        $object->setVatAmountHUF($vatAmountData[$keyPrefix.'lineVatAmountHUF']);
+        // lineVatData is optional (e.g. no VAT charged on the line)
+        if (isset($data[$keyPrefix.'lineAmountsNormal'][$keyPrefix.'lineVatData'])) {
+            $vatAmountData = $data[$keyPrefix.'lineAmountsNormal'][$keyPrefix.'lineVatData'];
+            $object->setVatAmount($vatAmountData[$keyPrefix.'lineVatAmount']);
+            $object->setVatAmountHUF($vatAmountData[$keyPrefix.'lineVatAmountHUF']);
+        }
 
         if (isset($data[$keyPrefix.'lineAmountsNormal'][$keyPrefix.'lineGrossAmountData'][$keyPrefix.'lineGrossAmountNormal'])) {
             $grossAmountData = $data[$keyPrefix.'lineAmountsNormal'][$keyPrefix.'lineGrossAmountData'];

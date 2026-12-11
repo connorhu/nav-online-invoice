@@ -78,8 +78,9 @@ class VatRateSummaryNormalizer implements NormalizerInterface, DenormalizerInter
         $object->setNetAmountHUF($data[$keyPrefix.'vatRateNetData'][$keyPrefix.'vatRateNetAmountHUF']);
         $object->setVatAmount($data[$keyPrefix.'vatRateVatData'][$keyPrefix.'vatRateVatAmount']);
         $object->setVatAmountHUF($data[$keyPrefix.'vatRateVatData'][$keyPrefix.'vatRateVatAmountHUF']);
-        $object->setGrossAmount($data[$keyPrefix.'vatRateGrossData'][$keyPrefix.'vatRateGrossAmount']);
-        $object->setGrossAmountHUF($data[$keyPrefix.'vatRateGrossData'][$keyPrefix.'vatRateGrossAmountHUF']);
+        // vatRateGrossData is optional
+        $object->setGrossAmount($data[$keyPrefix.'vatRateGrossData'][$keyPrefix.'vatRateGrossAmount'] ?? null);
+        $object->setGrossAmountHUF($data[$keyPrefix.'vatRateGrossData'][$keyPrefix.'vatRateGrossAmountHUF'] ?? null);
 
         return $object;
     }
