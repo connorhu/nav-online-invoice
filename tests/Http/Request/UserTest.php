@@ -118,7 +118,7 @@ class UserTest extends TestCase
         ];
 
         yield [
-            'Login', 'abc', 'login'
+            'Login', 'testlogin', 'login'
         ];
     }
 

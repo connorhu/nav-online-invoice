@@ -158,7 +158,8 @@
                     <value>v3.0</value>
                 </option>
             </constraint>
-            <constraint name="Country">
+            <constraint name="Regex">
+                <option name="pattern">/^[A-Z]{2}$/</option>
                 <option name="groups">
                     <value>v1.0</value>
                     <value>v1.1</value>
@@ -249,6 +250,15 @@
                     <value>v3.0</value>
                 </option>
             </constraint>
+            <constraint name="Regex">
+                <option name="pattern">/^[a-zA-Z0-9]{6,15}$/D</option>
+                <option name="groups">
+                    <value>v1.0</value>
+                    <value>v1.1</value>
+                    <value>v2.0</value>
+                    <value>v3.0</value>
+                </option>
+            </constraint>
         </property>
     </class>
     <class name="NAV\OnlineInvoice\Http\Request\Header">
@@ -263,7 +273,53 @@
             </constraint>
         </property>
     </class>
+    <class name="NAV\OnlineInvoice\Http\Request\TokenExchangeRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
+    </class>
+    <class name="NAV\OnlineInvoice\Http\Request\ManageInvoiceRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
+    </class>
+    <class name="NAV\OnlineInvoice\Http\Request\QueryTransactionStatusRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
+    </class>
+    <class name="NAV\OnlineInvoice\Http\Request\QueryInvoiceDigestRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
+    </class>
+    <class name="NAV\OnlineInvoice\Http\Request\QueryInvoiceChainDigestRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
+    </class>
     <class name="NAV\OnlineInvoice\Http\Request\QueryTaxpayerRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
         <property name="taxNumber">
             <constraint name="NotBlank">
                 <option name="groups">
@@ -295,6 +351,12 @@
         </property>
     </class>
     <class name="NAV\OnlineInvoice\Http\Request\QueryInvoiceDataRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
         <property name="invoiceNumber">
             <constraint name="NotBlank">
                 <option name="groups">
@@ -342,6 +404,12 @@
         </property>
     </class>
     <class name="NAV\OnlineInvoice\Http\Request\QueryInvoiceCheckRequest">
+        <property name="user">
+            <constraint name="Valid" />
+        </property>
+        <property name="software">
+            <constraint name="Valid" />
+        </property>
         <property name="invoiceNumber">
             <constraint name="NotBlank">
                 <option name="groups">

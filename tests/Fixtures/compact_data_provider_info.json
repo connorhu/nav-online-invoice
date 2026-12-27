@@ -1,6 +1,6 @@
 {
     "software": {
-        "id": "HU12345678-TEST01",
+        "id": "HU12345678-TEST001",
         "name": "Test Software",
         "operation": "LOCAL_SOFTWARE",
         "mainVersion": "1.0",
@@ -10,7 +10,7 @@
         "devTaxNumber": "12345678"
     },
     "user": {
-        "login": "login",
+        "login": "testlogin",
         "password": "password",
         "taxNumber": "12345678",
         "signKey": "sign-key",

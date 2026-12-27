@@ -52,19 +52,26 @@ class StandaloneExamplesTest extends TestCase
     }
 
     /**
-     * The shared fixture's login and software id do not satisfy the XSD facets; whole
-     * request bodies validated against invoiceApi.xsd need values that do.
+     * A copy of the shared fixture with a login and a software id that do not satisfy the XSD facets.
      */
-    private function createSchemaValidInfoJson(): string
+    private function createInvalidInfoJson(): string
     {
         $info = json_decode(file_get_contents(__DIR__.'/../Fixtures/compact_data_provider_info.json'), true, flags: JSON_THROW_ON_ERROR);
-        $info['software']['id'] = 'HU12345678-TEST001';
-        $info['user']['login'] = 'testlogin';
+        $info['software']['id'] = 'HU12345678-TEST01';
+        $info['user']['login'] = 'login';
 
         $path = tempnam(sys_get_temp_dir(), 'nav-info-');
         file_put_contents($path, json_encode($info, JSON_THROW_ON_ERROR));
 
         return $path;
+    }
+
+    private function assertValidAgainstApiSchema(string $xml): void
+    {
+        $validator = new XSDValidator(__DIR__.'/../Fixtures/invoice_api_catalog.xsd');
+        $validator->validate($xml);
+
+        $this->assertSame([], array_map(fn (\LibXMLError $error) => trim($error->message), $validator->getErrors()));
     }
 
     private static function errorResponse(): MockResponse
@@ -155,6 +162,7 @@ class StandaloneExamplesTest extends TestCase
         $this->assertTrue($document->loadXML($this->sent[0]['body']));
         $this->assertSame($rootNode, $document->documentElement->localName);
         $this->assertSame('http://schemas.nav.gov.hu/OSA/3.0/api', $document->documentElement->namespaceURI);
+        $this->assertValidAgainstApiSchema($this->sent[0]['body']);
     }
 
     public function testTokenExchange(): void
@@ -198,6 +206,8 @@ class StandaloneExamplesTest extends TestCase
         $this->assertCount(2, $this->sent);
         $this->assertStringEndsWith('/invoiceService/v3/tokenExchange', $this->sent[0]['url']);
         $this->assertStringEndsWith('/invoiceService/v3/manageInvoice', $this->sent[1]['url']);
+        $this->assertValidAgainstApiSchema($this->sent[0]['body']);
+        $this->assertValidAgainstApiSchema($this->sent[1]['body']);
 
         $document = new \DOMDocument();
         $this->assertTrue($document->loadXML($this->sent[1]['body']));
@@ -219,12 +229,10 @@ class StandaloneExamplesTest extends TestCase
 
     public function testQueryInvoiceCheck(): void
     {
-        $infoJsonPath = $this->createSchemaValidInfoJson();
         $client = $this->createClient(fn () => new MockResponse(
             '<?xml version="1.0" encoding="UTF-8"?><QueryInvoiceCheckResponse '.self::API.'>'.self::HEADER
             .'<common:result><common:funcCode>OK</common:funcCode></common:result><invoiceCheckResult>true</invoiceCheckResult></QueryInvoiceCheckResponse>',
-        ), $infoJsonPath);
-        unlink($infoJsonPath);
+        ));
 
         $request = new QueryInvoiceCheckRequest();
         $request->setInvoiceDirection(QueryInvoiceCheckRequest::INVOICE_DIRECTION_INBOUND);
@@ -240,10 +248,7 @@ class StandaloneExamplesTest extends TestCase
         // no token exchange: the operation is not ExchangeTokenAware
         $this->assertCount(1, $this->sent);
         $this->assertStringEndsWith('/invoiceService/v3/queryInvoiceCheck', $this->sent[0]['url']);
-
-        $validator = new XSDValidator(__DIR__.'/../Fixtures/invoice_api_catalog.xsd');
-        $validator->validate($this->sent[0]['body']);
-        $this->assertSame([], array_map(fn (\LibXMLError $error) => trim($error->message), $validator->getErrors()));
+        $this->assertValidAgainstApiSchema($this->sent[0]['body']);
     }
 
     public function testQueryInvoiceCheckRejectsAnInvalidRequestBeforeSending(): void
@@ -258,6 +263,26 @@ class StandaloneExamplesTest extends TestCase
             $client->sendRequest($request);
             $this->fail('an invalid batchIndex must be rejected by the validator');
         } catch (ConstraintViolationException) {
+            $this->assertSame([], $this->sent);
+        }
+    }
+
+    public function testInvalidUserAndSoftwareAreRejectedBeforeSending(): void
+    {
+        $infoJsonPath = $this->createInvalidInfoJson();
+        $client = $this->createClient(fn () => self::errorResponse(), $infoJsonPath);
+        unlink($infoJsonPath);
+
+        try {
+            $client->sendRequest($this->createManageInvoiceRequest());
+            $this->fail('an invalid login and software id must be rejected by the validator');
+        } catch (ConstraintViolationException $exception) {
+            $violations = $exception->getViolationList();
+            $this->assertCount(2, $violations);
+            $this->assertSame('user.login', $violations[0]->getPropertyPath());
+            $this->assertSame('software.id', $violations[1]->getPropertyPath());
+
+            // not even the token exchange
             $this->assertSame([], $this->sent);
         }
     }
