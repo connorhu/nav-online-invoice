@@ -36,6 +36,7 @@ class User
     
     /**
      * @Assert\NotBlank(groups={"v1.0", "v1.1", "v2.0", "v3.0"})
+     * @Assert\Regex("/^[a-zA-Z0-9]{6,15}$/D", groups={"v1.0", "v1.1", "v2.0", "v3.0"})
      */
     protected string $login = '';
     

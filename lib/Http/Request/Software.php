@@ -217,7 +217,7 @@ class Software
      * Country code of the invoicing programme's developer
      *
      * @Assert\Length(max=2, groups={"v1.0", "v1.1", "v2.0", "v3.0"})
-     * @Assert\Country(groups={"v1.0", "v1.1", "v2.0", "v3.0"})
+     * @Assert\Regex("/^[A-Z]{2}$/", groups={"v1.0", "v1.1", "v2.0", "v3.0"})
      */
     protected $devCountryCode;
     

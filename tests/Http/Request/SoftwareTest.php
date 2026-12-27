@@ -6,7 +6,6 @@ use NAV\OnlineInvoice\Http\Request\Software;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Constraints\Choice;
-use Symfony\Component\Validator\Constraints\Country;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Regex;
@@ -206,12 +205,12 @@ class SoftwareTest extends TestCase
         $errors = $this->validator->validateProperty($software, 'devCountryCode', ['v1.0', 'v1.1', 'v2.0', 'v3.0']);
         $this->assertEquals(0, count($errors));
 
-        // // length > 2 and not in list
+        // length > 2 and not match
         $software->setDevCountryCode(str_repeat('A', 3));
         $errors = $this->validator->validateProperty($software, 'devCountryCode', ['v1.0', 'v1.1', 'v2.0', 'v3.0']);
         $this->assertEquals(2, count($errors));
         $this->assertEquals(Length::TOO_LONG_ERROR, $errors[0]->getCode());
-        $this->assertEquals(Country::NO_SUCH_COUNTRY_ERROR, $errors[1]->getCode());
+        $this->assertEquals(Regex::REGEX_FAILED_ERROR, $errors[1]->getCode());
 
         // valid
         $software->setDevCountryCode('HU');
